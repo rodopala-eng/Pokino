@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { claim, drawCard, makeCode, makeToken, newRoom, publicState, startRound } from './game.js';
 
-const publicDir = fileURLToPath(new URL('./public/', import.meta.url));
+const publicDir = fileURLToPath(new URL('./Public/', import.meta.url));
 const rooms = new Map();
 const MAX_PLAYERS = 12;
 const ROOM_AGE_MS = 24 * 60 * 60 * 1000;
