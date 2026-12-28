@@ -2,7 +2,7 @@ import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import { claim, drawCard, makeCode, makeToken, newRoom, publicState, startRound } from './game.js';
+import { claim, drawCard, makeCode, makeToken, markCard, newRoom, publicState, startRound } from './game.js';
 
 const publicDir = fileURLToPath(new URL('./Public/', import.meta.url));
 const rooms = new Map();
@@ -84,19 +84,19 @@ export function createServer() {
         rooms.set(code, room);
         return json(res, 201, { code, token: room.hostToken, state: publicState(room, room.players[0]) });
       }
-      const match = /^\/api\/rooms\/([a-z0-9]{6})\/(join|state|events|start|draw|claim|leave)$/i.exec(pathname);
+      const match = /^\/api\/rooms\/([a-z0-9]{6})\/(join|state|events|start|draw|mark|claim|leave)$/i.exec(pathname);
       if (!match) return json(res, 404, { error: 'No encontrado.' });
       const room = roomFor(match[1]);
       const action = match[2]?.toLowerCase();
       if (req.method === 'POST' && action === 'join') {
         const input = await body(req);
-        if (room.phase !== 'lobby') throw new Error('La partida ya ha empezado.');
+        if (room.phase === 'playing') throw new Error('Espera a que termine esta ronda para entrar.');
         if (room.players.length >= MAX_PLAYERS) throw new Error('La sala está llena.');
         const name = playerName(input.name);
         if (room.players.some(p => p.name.toLocaleLowerCase() === name.toLocaleLowerCase())) {
           throw new Error('Ese nombre ya está en la sala.');
         }
-        const player = { token: makeToken(), name, board: null };
+        const player = { token: makeToken(), name, board: null, marked: new Set() };
         room.players.push(player);
         room.touchedAt = Date.now();
         broadcast(room);
@@ -128,10 +128,11 @@ export function createServer() {
         throw new Error('Solo quien creó la sala puede hacer eso.');
       }
       if (action === 'start') {
-        if (room.phase === 'playing' && room.deck.length) throw new Error('La partida ya está en curso.');
-        startRound(room);
+        startRound(room, { finalRound: input.finalRound });
       } else if (action === 'draw') {
         drawCard(room);
+      } else if (action === 'mark') {
+        markCard(room, player, input.card);
       } else if (action === 'claim') {
         claim(room, player, input.pattern);
       } else if (action === 'leave') {
