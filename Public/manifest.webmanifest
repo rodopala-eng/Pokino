@@ -1,7 +1,7 @@
 {
   "name": "Pokino con amigos",
   "short_name": "Pokino",
-  "description": "Juega al Pokino en grupo desde el móvil",
+  "description": "Pokino con baraja española y seis premios",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#111827",
